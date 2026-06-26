@@ -30,13 +30,20 @@ function validateEmail(email) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Shop-Request');
 
   if (req.method === 'GET') {
     return res.status(200).json({ status: 'ok' });
   }
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  // Secret header check
+  const shopRequestHeader = req.headers['x-shop-request'];
+  const expectedSecret = process.env.REQUEST_SECRET;
+  if (!shopRequestHeader || shopRequestHeader !== expectedSecret) {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
 
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
   if (!checkRateLimit(ip)) {
