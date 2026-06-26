@@ -2,32 +2,24 @@ const RATE_LIMIT = new Map();
 
 function checkRateLimit(ip) {
   const now = Date.now();
-  const windowMs = 60 * 1000; // 1 minute
-  const maxRequests = 10; // max 10 requests per minute per IP
-
+  const windowMs = 60 * 1000;
+  const maxRequests = 10;
   if (!RATE_LIMIT.has(ip)) {
     RATE_LIMIT.set(ip, { count: 1, start: now });
     return true;
   }
-
   const data = RATE_LIMIT.get(ip);
-
   if (now - data.start > windowMs) {
     RATE_LIMIT.set(ip, { count: 1, start: now });
     return true;
   }
-
-  if (data.count >= maxRequests) {
-    return false;
-  }
-
+  if (data.count >= maxRequests) return false;
   data.count++;
   return true;
 }
 
 function validateOrderNumber(orderNumber) {
   const cleaned = orderNumber.replace('#', '').trim();
-  // Only allow numbers and letters, max 20 chars
   return /^[a-zA-Z0-9-]{1,20}$/.test(cleaned);
 }
 
@@ -38,16 +30,14 @@ function validateEmail(email) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Shop-Request');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'GET') {
     return res.status(200).json({ status: 'ok' });
   }
-
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  // 2. Rate limiting
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
   if (!checkRateLimit(ip)) {
     return res.status(429).json({ error: 'Too many requests. Please wait a minute.' });
@@ -55,20 +45,15 @@ export default async function handler(req, res) {
 
   const { orderNumber, email, shop } = req.body;
 
-  // 3. Input validation
   if (!orderNumber || !email || !shop) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
-
   if (!validateOrderNumber(orderNumber)) {
     return res.status(400).json({ error: 'Invalid order number' });
   }
-
   if (!validateEmail(email)) {
     return res.status(400).json({ error: 'Invalid email address' });
   }
-
-  // 4. Validate shop domain format
   if (!shop.endsWith('.myshopify.com') || shop.length > 100) {
     return res.status(400).json({ error: 'Invalid shop domain' });
   }
@@ -79,33 +64,7 @@ export default async function handler(req, res) {
     .replace(/\./g, '_')
     .toUpperCase();
 
-  // 5. Get credentials from Vercel env
-  const clientId = process.env[`SHOPIFY_CLIENT_ID_${shopKey}`];
-  const clientSecret = process.env[`SHOPIFY_CLIENT_SECRET_${shopKey}`];
-  const staticToken = process.env[`SHOPIFY_TOKEN_${shopKey}`];
-
-  let token = staticToken;
-
-  if (!token && clientId && clientSecret) {
-    try {
-      const tokenResponse = await fetch(
-        `https://${shop}/admin/oauth/access_token`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            client_id: clientId,
-            client_secret: clientSecret,
-            grant_type: 'client_credentials'
-          })
-        }
-      );
-      const tokenData = await tokenResponse.json();
-      token = tokenData.access_token;
-    } catch (err) {
-      return res.status(500).json({ error: 'Authentication failed' });
-    }
-  }
+  const token = process.env[`SHOPIFY_TOKEN_${shopKey}`];
 
   if (!token) {
     return res.status(403).json({ error: 'Store not configured' });
@@ -136,7 +95,6 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Order not found' });
     }
 
-    // 6. Return only necessary fields — never expose full order object
     return res.status(200).json({
       order: {
         name: order.name,

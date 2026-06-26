@@ -1,7 +1,8 @@
 {
   "functions": {
-    "api/track-order.js": {
-      "maxDuration": 10
-    }
+    "api/track-order.js": { "maxDuration": 10 },
+    "api/callback.js": { "maxDuration": 10 },
+    "api/auth.js": { "maxDuration": 10 },
+    "api/get-location.js": { "maxDuration": 10 }
   }
 }
