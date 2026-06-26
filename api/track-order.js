@@ -22,7 +22,35 @@ export default async function handler(req, res) {
     .replace(/\./g, '_')
     .toUpperCase();
 
-  const token = process.env[`SHOPIFY_TOKEN_${shopKey}`];
+  // Get client credentials for this shop
+  const clientId = process.env[`SHOPIFY_CLIENT_ID_${shopKey}`];
+  const clientSecret = process.env[`SHOPIFY_CLIENT_SECRET_${shopKey}`];
+  const accessToken = process.env[`SHOPIFY_TOKEN_${shopKey}`];
+
+  // Use static token if available, otherwise use OAuth
+  let token = accessToken;
+
+  if (!token && clientId && clientSecret) {
+    try {
+      // Get access token using client credentials
+      const tokenResponse = await fetch(
+        `https://${shop}/admin/oauth/access_token`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            client_id: clientId,
+            client_secret: clientSecret,
+            grant_type: 'client_credentials'
+          })
+        }
+      );
+      const tokenData = await tokenResponse.json();
+      token = tokenData.access_token;
+    } catch (err) {
+      return res.status(500).json({ error: 'Authentication failed' });
+    }
+  }
 
   if (!token) {
     return res.status(403).json({ error: 'Store not configured' });
