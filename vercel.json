@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/track-order.js": {
+      "maxDuration": 10
+    }
+  }
+}
