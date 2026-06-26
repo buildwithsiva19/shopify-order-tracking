@@ -65,6 +65,7 @@ export default async function handler(req, res) {
     .toUpperCase();
 
   const token = process.env[`SHOPIFY_TOKEN_${shopKey}`];
+  console.log('Shop key:', shopKey, '| Token found:', !!token);
 
   if (!token) {
     return res.status(403).json({ error: 'Store not configured' });
