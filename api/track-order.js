@@ -47,13 +47,6 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  // 1. Secret header check
-  // const shopRequestHeader = req.headers['x-shop-request'];
-  // const expectedSecret = process.env.REQUEST_SECRET;
-  // if (!shopRequestHeader || shopRequestHeader !== expectedSecret) {
-  //  return res.status(403).json({ error: 'Unauthorized' });
-  // }
-
   // 2. Rate limiting
   const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
   if (!checkRateLimit(ip)) {
